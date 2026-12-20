@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stele-reader-mcp"
+version = "0.1.0"
+description = "MCP server for the Stele Reader — the sole sanctioned read path over Tally register data: verbatim certified extracts drawn from the register and verified against its chain, metered by records produced against a hash-chained query log."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Two Dollar Shelf" }]
+keywords = ["mcp", "model-context-protocol", "tally", "audit-log", "hash-chain", "stele", "ai-agents"]
+dependencies = []
+
+[project.scripts]
+stele-reader-mcp = "stele_reader_mcp:main"
+
+[project.urls]
+Homepage = "https://github.com/CatfishOteil/stele-reader-mcp"
+Repository = "https://github.com/CatfishOteil/stele-reader-mcp"
+
+[tool.setuptools]
+py-modules = ["stele_reader", "stele_reader_mcp"]

@@ -1,0 +1,18 @@
+# Stele Reader MCP — hosted endpoint Worker.
+# Deploy (house route, Cloudflare API — see README):
+#   the deploy script in the house build folder PUTs worker.js with
+#   the KV binding READER (namespace JV_STELE_READER, created via
+#   the API at deploy time; the namespace id is supplied by the
+#   deploy script and is NOT committed to this repo).
+name = "stele-reader-mcp"
+main = "worker.js"
+workers_dev = true
+compatibility_date = "2024-11-01"
+# Required: this Worker fetches another workers.dev Worker (the
+# register); without this flag Cloudflare routes the fetch
+# internally and 404s.
+compatibility_flags = ["global_fetch_strictly_public"]
+
+[[kv_namespaces]]
+binding = "READER"
+id = "supplied-at-deploy-time"
