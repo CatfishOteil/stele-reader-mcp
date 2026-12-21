@@ -16,3 +16,11 @@ compatibility_flags = ["global_fetch_strictly_public"]
 [[kv_namespaces]]
 binding = "READER"
 id = "supplied-at-deploy-time"
+
+# Register read path: the zone route, NOT the workers.dev hostname
+# (Worker-to-Worker fetches against workers.dev 404; the passport
+# build proved the register.twodollarshelf.com route-around).
+# Set as a plain_text var in the deploy metadata; the source default
+# in worker.js matches.
+[vars]
+REGISTER_BASE = "https://register.twodollarshelf.com"

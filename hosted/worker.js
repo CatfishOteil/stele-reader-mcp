@@ -23,7 +23,7 @@
  * unlimited tiers are open, unpriced — recorded, not enforced.
  */
 
-const DEFAULT_REGISTER_BASE = "https://jv-consent-register.antoinetx.workers.dev";
+const DEFAULT_REGISTER_BASE = "https://register.twodollarshelf.com";
 const HASH_RE = /^[0-9a-f]{64}$/;
 const FREE_CEILING = 1000;
 const PAID_CEILING = 10000;
