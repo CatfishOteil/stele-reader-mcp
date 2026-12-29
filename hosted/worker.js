@@ -41,12 +41,13 @@ const SERVER_INFO = { name: "stele-reader", version: "0.1.0" };
 const TOOLS = [
   {
     name: "query_records",
-    description: "Draw verbatim records from a Tally register service chain through the Stele Reader — the sole sanctioned read path over register data. The Reader is a clerk, not an analyst: it returns the records exactly as inscribed, drawn from the register and verified against its chain, with no analysis added and no aggregates beyond counts. Filter by event_type, index range, and/or timestamp range; page with limit (default 100, max 1000) and offset. Returns the verbatim leaf records, the count produced, and the chain head hash and count at read time. Subjects appear exactly as inscribed — SHA-256 hashes only. Metering: records produced are the unit of account — free up to 1,000 records/month per requester (enforced: a call that would cross the ceiling is refused); paid (10,000/month) and unlimited tiers are open but unpriced. Every query, served or refused, is appended to the Reader's hash-chained query log (the demand ledger). requester_id is required and, in v1, self-asserted.",
+    description: "Draw verbatim records from a Tally register service chain through the Stele Reader — the sole sanctioned read path over register data. The Reader is a clerk, not an analyst: it returns the records exactly as inscribed, drawn from the register and verified against its chain, with no analysis added and no aggregates beyond counts. Filter by leaf_hash, event_type, index range, and/or timestamp range; page with limit (default 100, max 1000) and offset. Returns the verbatim leaf records, the count produced, and the chain head hash and count at read time. Subjects appear exactly as inscribed — SHA-256 hashes only. Metering: records produced are the unit of account — free up to 1,000 records/month per requester (enforced: a call that would cross the ceiling is refused); paid (10,000/month) and unlimited tiers are open but unpriced. Every query, served or refused, is appended to the Reader's hash-chained query log (the demand ledger). requester_id is required and, in v1, self-asserted.",
     inputSchema: {
       type: "object", additionalProperties: false, required: ["requester_id"],
       properties: {
         requester_id: { type: "string", description: "Who is asking. Required; self-asserted in v1. Logged in the query log." },
         service_id: { type: "string", default: "jerryverse", description: "Register service chain to read." },
+        leaf_hash: { type: "string", description: "Optional: only the leaf with this leaf_hash (SHA-256, 64 lowercase hex). Produces at most 1 record." },
         event_type: { type: "string", description: "Optional: only leaves with this event_type." },
         from_index: { type: "integer", description: "Optional: lowest leaf index to include." },
         to_index: { type: "integer", description: "Optional: highest leaf index to include." },
@@ -170,7 +171,7 @@ async function queryRecords(env, a) {
   const requesterId = requireRequester(a);
   const serviceId = a.service_id || "jerryverse";
   const shape = {};
-  for (const k of ["service_id", "event_type", "from_index", "to_index", "from_timestamp", "to_timestamp", "limit", "offset"])
+  for (const k of ["service_id", "leaf_hash", "event_type", "from_index", "to_index", "from_timestamp", "to_timestamp", "limit", "offset"])
     if (a[k] != null) shape[k] = a[k];
   if (shape.service_id == null) shape.service_id = serviceId;
   const log = await loadLog(env);
@@ -183,6 +184,8 @@ async function queryRecords(env, a) {
     for (const name of ["from_index", "to_index"])
       if (a[name] != null && (!Number.isInteger(a[name]) || a[name] < 0))
         throw new Error(`${name} must be a non-negative integer`);
+    if (a.leaf_hash != null && !(typeof a.leaf_hash === "string" && HASH_RE.test(a.leaf_hash)))
+      throw new Error("leaf_hash must be a SHA-256 hash (64 lowercase hex)");
     const head = await regGet(env, `/service/${serviceId}/head`);
     const chainCount = head.count;
     const matched = [];
@@ -190,6 +193,7 @@ async function queryRecords(env, a) {
       if (a.from_index != null && index < a.from_index) continue;
       if (a.to_index != null && index > a.to_index) continue;
       const leaf = await regGet(env, `/service/${serviceId}/leaf/${index}`);
+      if (a.leaf_hash != null && leaf.leaf_hash !== a.leaf_hash) continue;
       if (a.event_type != null && leaf.event_type !== a.event_type) continue;
       if (a.from_timestamp != null && Date.parse(leaf.timestamp) < Date.parse(a.from_timestamp)) continue;
       if (a.to_timestamp != null && Date.parse(leaf.timestamp) > Date.parse(a.to_timestamp)) continue;

@@ -94,6 +94,26 @@ class QueryRecordsFilters(unittest.TestCase):
         self.assertEqual([r["index"] for r in out["records"]], [2, 4])
         self.assertEqual(out["records_produced"], 2)
 
+    def test_leaf_hash_filter_produces_one_record(self):
+        out = self.reader.query_records(
+            {"requester_id": "tester",
+             "leaf_hash": LEAVES[2]["leaf_hash"], "limit": 1})
+        self.assertEqual([r["index"] for r in out["records"]], [2])
+        self.assertEqual(out["records_produced"], 1)
+        self.assertEqual(out["records_matching_filters"], 1)
+
+    def test_leaf_hash_filter_not_found_produces_zero(self):
+        out = self.reader.query_records(
+            {"requester_id": "tester", "leaf_hash": "a" * 64,
+             "limit": 1})
+        self.assertEqual(out["records"], [])
+        self.assertEqual(out["records_produced"], 0)
+
+    def test_bad_leaf_hash_filter_refused(self):
+        with self.assertRaises(sr.ReaderError):
+            self.reader.query_records(
+                {"requester_id": "tester", "leaf_hash": "not-a-hash"})
+
     def test_index_range_filter(self):
         out = self.reader.query_records(
             {"requester_id": "tester", "from_index": 1, "to_index": 3})

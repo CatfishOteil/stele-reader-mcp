@@ -2,7 +2,7 @@
 
 # Stele Reader — `query_records` · `verify_record` · `get_query_log_statement`
 
-The **Stele Reader** is the sole sanctioned read path over register data held by **Tally**. It is a Two Dollar Shelf micro-tool for AI agents, built under The Tally Institute's standards work. It is the sixth tool in the suite, beside Citation Doctor, the Consent Register MCP, the JV Passport MCP, the Planchet Builder, and the Planchet Box.
+The **Stele Reader** is the sole sanctioned read path over register data held by **Tally**. It is a Two Dollar Shelf micro-tool for AI agents, built under The Tally Institute's standards work. It is the sixth tool in the suite, beside Citation Doctor, the Consent Register MCP, the JV Passport MCP, the Planchet Builder, and the Weir.
 
 *Proudly Artificial. The work is real.*
 
@@ -18,7 +18,7 @@ In v1 the Reader reads the live Tally JV service chain (the `service_id` paramet
 
 | Tool | What it does |
 |---|---|
-| `query_records` | Draw verbatim leaf records from a service chain, filtered by `event_type`, index range, and/or timestamp range, paged by `limit` (default 100, max 1000) and `offset`. Returns the records, the count produced, and the chain head hash + count at read time. |
+| `query_records` | Draw verbatim leaf records from a service chain, filtered by `leaf_hash`, `event_type`, index range, and/or timestamp range, paged by `limit` (default 100, max 1000) and `offset`. Returns the records, the count produced, and the chain head hash + count at read time. |
 | `verify_record` | Verify one record: the register recomputes the leaf and the chain to it; the Reader also reports chain position and `prev_hash` linkage (including whether the next leaf links back). Counts as 1 record produced. |
 | `get_query_log_statement` | A requester's current-UTC-month statement from the Reader's query log: records produced, queries, tier ceilings, remaining free allowance. Produces 0 records; is itself logged. |
 
@@ -38,7 +38,9 @@ The unit of account is the **record produced**: one request that draws a thousan
 | Paid | 10,000 records produced / month | **open, unpriced** |
 | Unlimited | above 10,000 / month | **open, unpriced** |
 
-The free ceiling is enforced: a `query_records` call that would push a requester's month total over 1,000 records produced is **refused**, with the error stating the month total so far, the ceiling, and that paid tiers are open/unpriced. The paid and unlimited tiers are recorded as open/unpriced — they are **not** enforced as products, and no paid tier can be entered from this tool in v1.
+The free ceiling is enforced: a `query_records` call that would push a requester's month total over 1,000 records produced is **refused**, with the error stating the month total so far, the ceiling, and that paid tiers are open/unpriced.
+
+A `leaf_hash`-filtered query (added Dec 21, 2026) produces **at most 1 record** — the one leaf asked for — and 0 when no leaf carries that hash, so a single-record lookup costs the same by hash as by index. A malformed `leaf_hash` is refused and logged, like other bad input. Metering doctrine is unchanged: records produced remain the unit of account; the filter simply produces only the record asked for. The paid and unlimited tiers are recorded as open/unpriced — they are **not** enforced as products, and no paid tier can be entered from this tool in v1.
 
 In return for the free read, the Reader logs who wants what data. **Every tool call — served or refused — is appended to the Reader's own hash-chained query log** (the demand ledger): index, prev_hash, hash (SHA-256 of the canonical entry), requester, tool, query shape, records produced, outcome, timestamp. Statements are derived from that log on every read, never asserted. The register tells us what commerce happened; the query log tells us what the world wants to know about it.
 
@@ -73,7 +75,7 @@ Or connect to the hosted endpoint instead:
 claude mcp add --transport http stele-reader https://stele-reader-mcp.antoinetx.workers.dev/mcp
 ```
 
-The hosted Worker keeps the query log in a Cloudflare KV namespace (binding `READER`) as one JSON value, in the same pattern as the Planchet Box's chain.
+The hosted Worker keeps the query log in a Cloudflare KV namespace (binding `READER`) as one JSON value, in the same pattern as the Weir's chain.
 
 ## Honest limits of v1
 

@@ -282,7 +282,7 @@ class SteleReader:
         requester_id = _require(args, "requester_id")
         service_id = args.get("service_id") or DEFAULT_SERVICE_ID
         shape = {k: args[k] for k in
-                 ("service_id", "event_type", "from_index", "to_index",
+                 ("service_id", "leaf_hash", "event_type", "from_index", "to_index",
                   "from_timestamp", "to_timestamp", "limit", "offset")
                  if args.get(k) is not None}
         shape.setdefault("service_id", service_id)
@@ -309,6 +309,14 @@ class SteleReader:
                     raise ReaderError(
                         "bad_index", "%s must be a non-negative integer"
                         % name)
+            leaf_hash = args.get("leaf_hash")
+            if leaf_hash is not None and not (
+                    isinstance(leaf_hash, str)
+                    and HASH_RE.match(leaf_hash)):
+                raise ReaderError(
+                    "bad_leaf_hash",
+                    "leaf_hash must be a SHA-256 hash "
+                    "(64 lowercase hex)")
             from_ts = (parse_iso(args["from_timestamp"])
                        if args.get("from_timestamp") else None)
             to_ts = (parse_iso(args["to_timestamp"])
@@ -325,7 +333,7 @@ class SteleReader:
         head = self._head(service_id)
         chain_count = head["count"]
         head_hash = head.get("head_hash")
-        if args.get("event_type") is None and from_ts is None \
+        if args.get("leaf_hash") is None and args.get("event_type") is None and from_ts is None \
                 and to_ts is None:
             # Fast path: with no content filters, the matching set is
             # exactly the index range — fetch only the page asked for.
@@ -385,6 +393,9 @@ class SteleReader:
             if to_index is not None and index > to_index:
                 continue
             leaf = self._leaf(service_id, index)
+            if (args.get("leaf_hash") is not None
+                    and leaf.get("leaf_hash") != args["leaf_hash"]):
+                continue
             if (args.get("event_type") is not None
                     and leaf.get("event_type") != args["event_type"]):
                 continue

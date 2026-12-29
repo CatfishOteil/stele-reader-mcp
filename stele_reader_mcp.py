@@ -36,7 +36,7 @@ TOOLS = [
             "it returns the records exactly as inscribed, drawn from "
             "the register and verified against its chain, with no "
             "analysis added and no aggregates beyond counts. Filter by "
-            "event_type, index range, and/or timestamp range; page "
+            "leaf_hash, event_type, index range, and/or timestamp range; page "
             "with limit (default 100, max 1000) and offset. Returns "
             "the verbatim leaf records, the count produced, and the "
             "chain head hash and count at read time. Subjects appear "
@@ -57,6 +57,8 @@ TOOLS = [
                                  "description": "Who is asking. Required; self-asserted in v1. Logged in the query log."},
                 "service_id": {"type": "string", "default": "jerryverse",
                                "description": "Register service chain to read."},
+                "leaf_hash": {"type": "string",
+                               "description": "Optional: only the leaf with this leaf_hash (SHA-256, 64 lowercase hex). Produces at most 1 record."},
                 "event_type": {"type": "string",
                                "description": "Optional: only leaves with this event_type."},
                 "from_index": {"type": "integer",
